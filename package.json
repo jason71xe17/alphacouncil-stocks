@@ -1,0 +1,14 @@
+{
+  "name": "us-stock-council",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@council/web",
+    "dev:mobile": "npm run start --workspace=@council/mobile",
+    "build:web": "npm run build --workspace=@council/web",
+    "typecheck": "npm run typecheck --workspace=@council/shared && npm run typecheck --workspace=@council/web && npm run typecheck --workspace=@council/mobile"
+  }
+}
