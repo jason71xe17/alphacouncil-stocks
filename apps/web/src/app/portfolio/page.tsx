@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-  CouncilApiClient,
   formatMoney,
   formatPrice,
   type PaperPosition,
@@ -23,24 +22,27 @@ import {
   X,
 } from 'lucide-react';
 import { useMarket } from '@/components/MarketContext';
-
-const api = new CouncilApiClient('');
+import {
+  closeClientPosition,
+  deleteClientPosition,
+  executeClientPaperTrade,
+  getClientPortfolio,
+  resetClientPortfolio,
+  simulateClientDailyPnl,
+  updateClientPosition,
+} from '@/lib/client/storage';
 
 export default function PortfolioPage() {
   const { market } = useMarket();
   const [portfolio, setPortfolio] = useState<PortfolioState | null>(null);
   const [risk, setRisk] = useState<RiskSettings | null>(null);
-  const [closingId, setClosingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Reset panel state
   const [showResetPanel, setShowResetPanel] = useState(false);
   const [resetEquity, setResetEquity] = useState('100000');
   const [clearJournal, setClearJournal] = useState(false);
-  const [resetting, setResetting] = useState(false);
 
-  // Manual add position panel state
   const [showAddForm, setShowAddForm] = useState(false);
   const [addForm, setAddForm] = useState({
     symbol: '',
@@ -50,9 +52,7 @@ export default function PortfolioPage() {
     stopLoss: '',
     targetPrice: '',
   });
-  const [adding, setAdding] = useState(false);
 
-  // Inline edit position state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState({
     shares: '',
@@ -64,8 +64,8 @@ export default function PortfolioPage() {
 
   const isTw = market === 'TW';
 
-  const load = useCallback(async () => {
-    const res = await api.getPortfolio(market);
+  const load = useCallback(() => {
+    const res = getClientPortfolio(market);
     setPortfolio(res.portfolio);
     setRisk(res.risk);
     setResetEquity(String(res.risk.accountEquity));
@@ -80,24 +80,23 @@ export default function PortfolioPage() {
     load();
   }, [load]);
 
-  const handleClose = async (posId: string, currentPrice: number) => {
-    setClosingId(posId);
+  const handleClose = (posId: string, currentPrice: number) => {
     setErrorMsg(null);
     try {
-      const res = await api.closePaperPosition(market, posId, currentPrice);
+      const res = closeClientPosition(market, posId, currentPrice);
       setPortfolio(res.portfolio);
       setMessage(
         `已完成模擬平倉，實現損益：${res.realizedPnl >= 0 ? '+' : ''}${formatMoney(res.realizedPnl, res.portfolio.currency)}`
       );
-    } finally {
-      setClosingId(null);
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : '平倉失敗');
     }
   };
 
-  const handleDelete = async (posId: string, sym: string) => {
+  const handleDelete = (posId: string, sym: string) => {
     setErrorMsg(null);
-    const res = await api.deletePaperPosition(market, posId);
-    setPortfolio(res.portfolio);
+    const updated = deleteClientPosition(market, posId);
+    setPortfolio(updated);
     setMessage(`已移除 ${sym} 部位並退回成本至可用現金（不計入今日損益）。`);
   };
 
@@ -112,10 +111,10 @@ export default function PortfolioPage() {
     });
   };
 
-  const saveEdit = async (posId: string) => {
+  const saveEdit = (posId: string) => {
     setErrorMsg(null);
     try {
-      const res = await api.updatePaperPosition({
+      const updated = updateClientPosition({
         market,
         positionId: posId,
         shares: Number(editDraft.shares),
@@ -124,7 +123,7 @@ export default function PortfolioPage() {
         stopLoss: Number(editDraft.stopLoss),
         targetPrice: Number(editDraft.targetPrice),
       });
-      setPortfolio(res.portfolio);
+      setPortfolio(updated);
       setEditingId(null);
       setMessage('已更新該筆模擬部位的股數、均價與停損/目標價。');
     } catch (e) {
@@ -132,8 +131,7 @@ export default function PortfolioPage() {
     }
   };
 
-  const handleManualAdd = async () => {
-    setAdding(true);
+  const handleManualAdd = () => {
     setErrorMsg(null);
     try {
       const entry = Number(addForm.entryPrice);
@@ -142,7 +140,7 @@ export default function PortfolioPage() {
         setErrorMsg('請填寫完整的標的代號、股數與進場均價');
         return;
       }
-      const res = await api.executePaperTrade({
+      const updated = executeClientPaperTrade({
         market,
         symbol: addForm.symbol.trim().toUpperCase(),
         direction: addForm.direction,
@@ -152,7 +150,7 @@ export default function PortfolioPage() {
         targetPrice: Number(addForm.targetPrice) || Math.round(entry * 1.12 * 100) / 100,
         manualEntry: true,
       });
-      setPortfolio(res.portfolio);
+      setPortfolio(updated);
       setShowAddForm(false);
       setAddForm({
         symbol: '',
@@ -162,48 +160,39 @@ export default function PortfolioPage() {
         stopLoss: '',
         targetPrice: '',
       });
-      setMessage(`已手動新增 ${addForm.symbol.toUpperCase()} 部位至${isTw ? '台股' : '美股'}專戶！`);
+      setMessage(`已手動新增 ${addForm.symbol.toUpperCase()} 部位至你的${isTw ? '台股' : '美股'}專戶！`);
     } catch (e) {
       setErrorMsg(e instanceof Error ? e.message : '新增部位失敗');
-    } finally {
-      setAdding(false);
     }
   };
 
-  const handleReset = async (mode: 'empty' | 'demo_seed') => {
-    setResetting(true);
+  const handleReset = (mode: 'empty' | 'demo_seed') => {
     setErrorMsg(null);
-    try {
-      const equityNum = Number(resetEquity);
-      const res = await api.resetPortfolio({
-        market,
-        mode,
-        startingEquity: equityNum > 0 ? equityNum : undefined,
-        clearJournal,
-      });
-      setPortfolio(res.portfolio);
-      setRisk(res.risk);
-      setShowResetPanel(false);
-      setMessage(
-        mode === 'empty'
-          ? `已將${isTw ? '台股' : '美股'}模擬專戶清空重來，起始本金設為 ${formatMoney(res.portfolio.accountEquity, res.portfolio.currency)}！`
-          : `已恢復${isTw ? '台股' : '美股'}模擬專戶為初始預設範例部位！`
-      );
-    } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : '重置失敗');
-    } finally {
-      setResetting(false);
-    }
+    const equityNum = Number(resetEquity);
+    const res = resetClientPortfolio({
+      market,
+      mode,
+      startingEquity: equityNum > 0 ? equityNum : undefined,
+      clearJournal,
+    });
+    setPortfolio(res.portfolio);
+    setRisk(res.risk);
+    setShowResetPanel(false);
+    setMessage(
+      mode === 'empty'
+        ? `已將${isTw ? '台股' : '美股'}模擬專戶清空重來，起始本金設為 ${formatMoney(res.portfolio.accountEquity, res.portfolio.currency)}！`
+        : `已恢復${isTw ? '台股' : '美股'}模擬專戶為初始預設範例部位！`
+    );
   };
 
-  const simulateCircuitBreaker = async (pnl: number) => {
-    const res = await api.simulateDailyPnl(market, pnl);
-    setPortfolio(res.portfolio);
+  const simulateCircuitBreaker = (pnl: number) => {
+    const updated = simulateClientDailyPnl(market, pnl);
+    setPortfolio(updated);
     const triggerThreshold = isTw ? -50000 : -1500;
     setMessage(
       pnl < triggerThreshold
-        ? `已模擬${isTw ? '台股' : '美股'}專戶單日大幅虧損！現在回戰情室審查該市場股票，角色 5 將強制熔斷拒絕下單（另一市場不受影響）。`
-        : `已重置${isTw ? '台股' : '美股'}專戶今日已實現損益為安全狀態。`
+        ? `已模擬${isTw ? '台股' : '美股'}專戶單日大幅虧損！現在回戰情室審查該市場股票，角色 5 將強制熔斷拒絕下單。`
+        : `已歸零${isTw ? '台股' : '美股'}專戶今日已實現損益。`
     );
   };
 
@@ -240,7 +229,6 @@ export default function PortfolioPage() {
   }, {});
 
   const testBreachPnl = isTw ? -78000 : -2600;
-  const resetPnl = 0;
 
   return (
     <div className="space-y-6">
@@ -251,7 +239,7 @@ export default function PortfolioPage() {
             {isTw ? '🇹🇼 台股上市櫃獨立模擬倉與風控' : '🇺🇸 美股獨立模擬倉與風控'}
           </h1>
           <p className="mt-1 text-xs text-slate-400">
-            支援自由新增、調整股數/均價/停損停利、一鍵清空重置本金，以及測試單日熔斷（台美股資金完全隔離）。
+            資料儲存於你個人瀏覽器（localStorage），與朋友完全隔離；支援自由新增、調整股數/均價/停損停利與一鍵重置本金。
           </p>
         </div>
 
@@ -285,7 +273,7 @@ export default function PortfolioPage() {
           </button>
           <button
             type="button"
-            onClick={() => simulateCircuitBreaker(resetPnl)}
+            onClick={() => simulateCircuitBreaker(0)}
             className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700"
           >
             歸零今日損益
@@ -310,9 +298,7 @@ export default function PortfolioPage() {
           </div>
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs text-slate-300">
-                重置後起始本金 ({cur})
-              </label>
+              <label className="mb-1 block text-xs text-slate-300">重置後起始本金 ({cur})</label>
               <input
                 type="number"
                 value={resetEquity}
@@ -334,17 +320,15 @@ export default function PortfolioPage() {
             <div className="flex flex-wrap items-end justify-end gap-2">
               <button
                 type="button"
-                disabled={resetting}
                 onClick={() => handleReset('empty')}
-                className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+                className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300"
               >
                 清空持倉（空倉重來）
               </button>
               <button
                 type="button"
-                disabled={resetting}
                 onClick={() => handleReset('demo_seed')}
-                className="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+                className="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
               >
                 恢復預設範例
               </button>
@@ -440,11 +424,10 @@ export default function PortfolioPage() {
           <div className="mt-3 flex justify-end">
             <button
               type="button"
-              disabled={adding}
               onClick={handleManualAdd}
-              className="rounded-xl bg-cyan-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+              className="rounded-xl bg-cyan-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-400"
             >
-              {adding ? '新增中...' : '確認加入模擬倉'}
+              確認加入模擬倉
             </button>
           </div>
         </div>
@@ -550,7 +533,7 @@ export default function PortfolioPage() {
         </div>
       </div>
 
-      {/* Positions Table with Inline Edit & Delete */}
+      {/* Positions Table */}
       <div className="rounded-2xl border border-slate-800 bg-[#0c1322] p-5">
         <h2 className="mb-4 text-base font-bold text-white">
           目前持有{isTw ? '台股上市櫃' : '美股'}模擬部位 ({portfolio.positions.length})
@@ -732,23 +715,20 @@ export default function PortfolioPage() {
                             <button
                               type="button"
                               onClick={() => startEdit(pos)}
-                              title="調整股數/均價/停損目標"
                               className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300"
                             >
                               <Pencil className="h-3 w-3" /> 調整
                             </button>
                             <button
                               type="button"
-                              disabled={closingId === pos.id}
                               onClick={() => handleClose(pos.id, pos.currentPrice)}
-                              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
+                              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
                             >
-                              {closingId === pos.id ? '平倉中...' : '平倉'}
+                              平倉
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDelete(pos.id, pos.symbol)}
-                              title="直接移除部位（不計損益）"
                               className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20"
                             >
                               <Trash2 className="h-3.5 w-3.5" />

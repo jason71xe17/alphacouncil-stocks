@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-  CouncilApiClient,
   formatPrice,
   type CouncilPipelineRun,
   type ExchangeBoard,
@@ -29,8 +28,8 @@ import {
   Role6Card,
 } from '@/components/RoleCard';
 import { useMarket } from '@/components/MarketContext';
-
-const api = new CouncilApiClient('');
+import { runClientCouncilPipeline, runClientScan } from '@/lib/client/council-engine';
+import { executeClientPaperTrade, getClientRuns } from '@/lib/client/storage';
 
 const STAGE_STEPS = [
   { id: 1, title: '機會掃描員', desc: '放量/跳空 + RSI/MACD 同向' },
@@ -68,6 +67,7 @@ export default function WarRoomPage() {
   const [tickerInput, setTickerInput] = useState('NVDA');
   const [scanReport, setScanReport] = useState<Role1ScannerReport | null>(null);
   const [activeRun, setActiveRun] = useState<CouncilPipelineRun | null>(null);
+  const [snapshotTime, setSnapshotTime] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [runningPipeline, setRunningPipeline] = useState(false);
   const [executingTrade, setExecutingTrade] = useState(false);
@@ -85,10 +85,11 @@ export default function WarRoomPage() {
     setRunningPipeline(true);
     setErrorMsg(null);
     try {
-      const { run } = await api.runCouncilPipeline(targetMarket, symbol);
+      const { run, snapshotUpdatedAt } = await runClientCouncilPipeline(targetMarket, symbol);
       setActiveRun(run);
       setScanReport(run.role1);
       setTickerInput(run.symbol);
+      if (snapshotUpdatedAt) setSnapshotTime(snapshotUpdatedAt);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '執行六角色分析失敗');
     } finally {
@@ -100,8 +101,9 @@ export default function WarRoomPage() {
     setScanning(true);
     setErrorMsg(null);
     try {
-      const { report } = await api.scanOpportunities(market);
+      const { report, snapshotUpdatedAt } = await runClientScan(market);
       setScanReport(report);
+      if (snapshotUpdatedAt) setSnapshotTime(snapshotUpdatedAt);
       showToast(
         `角色 1 已掃描 ${report.universeScanned} 檔${isTw ? '台股上市櫃' : '美股'}，收斂出 ${report.shortlist.length} 檔觀察清單`
       );
@@ -119,7 +121,7 @@ export default function WarRoomPage() {
     try {
       const isShort =
         activeRun.role6.action === 'SHORT' || activeRun.role6.action === 'REDUCE_SIZE_SHORT';
-      await api.executePaperTrade({
+      executeClientPaperTrade({
         market: activeRun.market,
         exchange: activeRun.exchange,
         symbol: activeRun.symbol,
@@ -133,7 +135,7 @@ export default function WarRoomPage() {
         journalId: activeRun.journalId,
       });
       showToast(
-        `已將 ${activeRun.symbol} (${activeRun.technical.name} · ${isShort ? '做空' : '做多'} ${activeRun.role6.finalShares} 股) 寫入${isTw ? '台股' : '美股'}模擬專戶！`
+        `已將 ${activeRun.symbol} (${activeRun.technical.name} · ${isShort ? '做空' : '做多'} ${activeRun.role6.finalShares} 股) 寫入你的本機${isTw ? '台股' : '美股'}模擬專戶！`
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '建立模擬單失敗');
@@ -149,18 +151,14 @@ export default function WarRoomPage() {
     setTickerInput(market === 'TW' ? '2330' : 'NVDA');
 
     (async () => {
-      try {
-        const { runs } = await api.getLatestRuns(market);
-        if (!mounted) return;
-        if (runs.length > 0) {
-          setActiveRun(runs[0]);
-          setScanReport(runs[0].role1);
-          setTickerInput(runs[0].symbol);
-        } else {
-          await handleRunPipeline(market, market === 'TW' ? '2330' : 'NVDA');
-        }
-      } catch {
-        if (mounted) await handleRunPipeline(market, market === 'TW' ? '2330' : 'NVDA');
+      const runs = getClientRuns(market);
+      if (!mounted) return;
+      if (runs.length > 0) {
+        setActiveRun(runs[0]);
+        setScanReport(runs[0].role1);
+        setTickerInput(runs[0].symbol);
+      } else {
+        await handleRunPipeline(market, market === 'TW' ? '2330' : 'NVDA');
       }
     })();
 
@@ -190,19 +188,23 @@ export default function WarRoomPage() {
                 引擎：{activeRun.providerUsed.toUpperCase()} / {activeRun.modelUsed}
               </span>
             )}
+            {snapshotTime && (
+              <span className="rounded-full bg-slate-800/80 px-2.5 py-0.5 text-[11px] text-slate-400">
+                行情快照：{new Date(snapshotTime).toLocaleString('zh-TW')}
+              </span>
+            )}
           </div>
           <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white">
             {isTw ? '台股上市櫃六角色交易決策戰情室' : '美股六角色交易決策戰情室'}
           </h1>
           <p className="mt-1 text-xs text-slate-400">
             {isTw
-              ? '支援上市 (.TW) 與上櫃 (.TWO) 公司，直接輸入 4 碼代號（如 2330、8069、3293）會自動辨識上市或上櫃並啟動六角色審查。'
-              : '輸入任意美股代號，或從「角色 1 機會掃描員」每日收斂的 3~5 檔名單點選，啟動六個 AI 角色依序交叉審查。'}
+              ? '純前端靜態版（支援 GitHub Pages）：輸入 4 碼代號（如 2330、8069、3293）自動辨識上市/上櫃並啟動六角審查，所有模擬倉與日誌獨立儲存於個人瀏覽器。'
+              : '純前端靜態版（支援 GitHub Pages）：輸入美股代號或點選每日精選名單啟動六角色審查，每位使用者的模擬倉與 API Key 皆獨立保存在自己瀏覽器。'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Quick inline market switch pill for convenience */}
           <div className="flex rounded-xl border border-slate-800 bg-[#070b14] p-1 text-xs">
             <button
               type="button"
@@ -283,7 +285,7 @@ export default function WarRoomPage() {
         </div>
       )}
 
-      {/* Role 1 Daily Shortlist Strip (3~5 stocks) */}
+      {/* Role 1 Daily Shortlist Strip */}
       {scanReport && (
         <section className="rounded-2xl border border-slate-800 bg-[#0c1322] p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -401,13 +403,9 @@ export default function WarRoomPage() {
           <p className="mt-4 text-sm font-semibold text-white">
             六個 AI 角色正在協作分析{isTw ? '台股上市櫃' : '美股'}資料...
           </p>
-          <p className="mt-1 text-xs text-slate-400">
-            抓取報價、多週期 K 線、財經新聞、論壇情緒與獨立風控試算中
-          </p>
         </div>
       ) : activeRun ? (
         <div className="space-y-6">
-          {/* Selected stock identity header */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-[#0a1120] px-4 py-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="font-mono-num text-lg font-black text-white">
@@ -434,7 +432,7 @@ export default function WarRoomPage() {
                 {activeRun.technical.changePct}%
               </span>
               <span className="text-[11px] text-slate-500">
-                資料：{activeRun.technical.dataSource === 'yahoo_live' ? 'Yahoo 即時' : '展示備援'}
+                資料：{activeRun.technical.dataSource === 'yahoo_live' ? 'GitHub 真實盤後快照' : '模擬備援'}
               </span>
             </div>
           </div>

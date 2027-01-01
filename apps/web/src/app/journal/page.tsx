@@ -2,15 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import {
-  CouncilApiClient,
   formatPrice,
   type DecisionJournalEntry,
   type JournalOutcome,
 } from '@council/shared';
 import { BookOpenCheck, CheckCircle2, Save } from 'lucide-react';
 import { useMarket } from '@/components/MarketContext';
-
-const api = new CouncilApiClient('');
+import { getClientJournal, updateClientJournal } from '@/lib/client/storage';
 
 const OUTCOMES: JournalOutcome[] = ['OPEN', 'WIN', 'LOSS', 'BREAKEVEN', 'SKIPPED'];
 
@@ -25,34 +23,33 @@ export default function JournalPage() {
   const isTw = market === 'TW';
 
   useEffect(() => {
-    api.getJournal(market).then(({ entries: list }) => {
-      setEntries(list);
-      const map: Record<
-        string,
-        { outcome: JournalOutcome; postMortemNote: string; ruleAdjustment: string }
-      > = {};
-      for (const e of list) {
-        map[e.id] = {
-          outcome: e.outcome,
-          postMortemNote: e.postMortemNote,
-          ruleAdjustment: e.ruleAdjustment,
-        };
-      }
-      setEditing(map);
-    });
+    const list = getClientJournal(market);
+    setEntries(list);
+    const map: Record<
+      string,
+      { outcome: JournalOutcome; postMortemNote: string; ruleAdjustment: string }
+    > = {};
+    for (const e of list) {
+      map[e.id] = {
+        outcome: e.outcome,
+        postMortemNote: e.postMortemNote,
+        ruleAdjustment: e.ruleAdjustment,
+      };
+    }
+    setEditing(map);
   }, [market]);
 
-  const handleSave = async (id: string) => {
+  const handleSave = (id: string) => {
     const draft = editing[id];
     if (!draft) return;
-    const { entry } = await api.updateJournalEntry({
+    const updated = updateClientJournal({
       market,
       id,
       outcome: draft.outcome,
       postMortemNote: draft.postMortemNote,
       ruleAdjustment: draft.ruleAdjustment,
     });
-    setEntries((prev) => prev.map((e) => (e.id === id ? entry : e)));
+    setEntries((prev) => prev.map((e) => (e.id === id ? updated : e)));
     setSavedId(id);
     setTimeout(() => setSavedId(null), 2500);
   };
@@ -74,7 +71,7 @@ export default function JournalPage() {
           {isTw ? '🇹🇼 台股上市櫃決策復盤日誌' : '🇺🇸 美股決策復盤日誌'}
         </h1>
         <p className="mt-1 text-xs text-slate-400">
-          台美股日誌獨立統計：角色 6（最終決策員）的每一筆進場或放棄決定都會自動留存，供事後檢討並修正專屬市場規則。
+          台美股日誌獨立儲存於個人瀏覽器：角色 6 的每一筆進場或放棄決定都會自動留存，供事後檢討並修正規則。
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -109,10 +106,7 @@ export default function JournalPage() {
             ruleAdjustment: entry.ruleAdjustment,
           };
           return (
-            <div
-              key={entry.id}
-              className="rounded-2xl border border-slate-800 bg-[#0c1322] p-5"
-            >
+            <div key={entry.id} className="rounded-2xl border border-slate-800 bg-[#0c1322] p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="font-mono-num text-lg font-black text-white">{entry.symbol}</span>
