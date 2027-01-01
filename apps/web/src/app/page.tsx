@@ -32,12 +32,12 @@ import { runClientCouncilPipeline, runClientScan } from '@/lib/client/council-en
 import { executeClientPaperTrade, getClientRuns } from '@/lib/client/storage';
 
 const STAGE_STEPS = [
-  { id: 1, title: '機會掃描員', desc: '放量/跳空 + RSI/MACD 同向' },
-  { id: 2, title: '新聞分析員', desc: '24hr 公告分類與大盤脈絡' },
-  { id: 3, title: '市場情緒員', desc: '0-100 評分與炒作偵測' },
-  { id: 4, title: '圖表分析員', desc: '支撐壓力與多週期確認' },
-  { id: 5, title: '風險管理員', desc: '獨立部位限額/熔斷/相關性' },
-  { id: 6, title: '最終決策員', desc: '交叉裁決與日誌紀錄' },
+  { id: 1, title: '機會家', desc: '放量/跳空 + RSI/MACD 同向' },
+  { id: 2, title: '新聞家', desc: '24hr 公告分類與大盤脈絡' },
+  { id: 3, title: '市場分析師', desc: '0-100 評分與炒作偵測' },
+  { id: 4, title: 'K線分析師', desc: '支撐壓力與多週期確認' },
+  { id: 5, title: '風控家', desc: '獨立部位限額/熔斷/相關性' },
+  { id: 6, title: '決策家', desc: '交叉裁決與日誌紀錄' },
 ];
 
 function ExchangeBadge({ exchange }: { exchange: ExchangeBoard }) {

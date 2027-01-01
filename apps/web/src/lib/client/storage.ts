@@ -153,7 +153,7 @@ export function createUsPartition(): ClientMarketPartition {
           risk: 'FAIL',
         },
         decisionSummary:
-          '市場情緒員偵測到熱度暴增 +345% 但量能未跟上，判定為炒作；最終決策員果斷放棄。',
+          '市場分析師偵測到熱度暴增 +345% 但量能未跟上，判定為炒作；決策家果斷放棄。',
         postMortemNote: '成功避開散戶 FOMO 追高回檔。',
         ruleAdjustment: '強化規則：只要情緒員標記「炒作 (isHype)」即自動否決追價突破單。',
       },

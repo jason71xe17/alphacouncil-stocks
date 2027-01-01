@@ -49,7 +49,7 @@ export interface TechnicalSnapshot {
 }
 
 // ==========================================
-// 角色 1：機會掃描員 (Opportunity Scanner)
+// 角色 1：機會家 (Opportunity Scanner)
 // ==========================================
 export interface ScannerCandidate {
   market: MarketType;
@@ -75,7 +75,7 @@ export interface ScannerCandidate {
 export interface Role1ScannerReport {
   market: MarketType;
   role: 'opportunity_scanner';
-  agentName: '機會掃描員';
+  agentName: '機會家';
   generatedAt: string;
   mode: 'llm' | 'simulated';
   universeScanned: number;
@@ -86,7 +86,7 @@ export interface Role1ScannerReport {
 }
 
 // ==========================================
-// 角色 2：新聞分析員 (News Analyst)
+// 角色 2：新聞家 (News Analyst)
 // ==========================================
 export type NewsCategory =
   | 'earnings'
@@ -112,7 +112,7 @@ export interface AnalyzedNewsItem {
 export interface Role2NewsReport {
   market: MarketType;
   role: 'news_analyst';
-  agentName: '新聞分析員';
+  agentName: '新聞家';
   symbol: string;
   generatedAt: string;
   mode: 'llm' | 'simulated';
@@ -126,7 +126,7 @@ export interface Role2NewsReport {
 }
 
 // ==========================================
-// 角色 3：市場情緒員 (Market Sentiment Analyst)
+// 角色 3：市場分析師 (Market Sentiment Analyst)
 // ==========================================
 export interface SocialMention {
   platform: 'Reddit' | 'X/StockTwits' | 'PTT Stock' | 'Dcard/CMoney' | 'Forum';
@@ -140,7 +140,7 @@ export interface SocialMention {
 export interface Role3SentimentReport {
   market: MarketType;
   role: 'market_sentiment';
-  agentName: '市場情緒員';
+  agentName: '市場分析師';
   symbol: string;
   generatedAt: string;
   mode: 'llm' | 'simulated';
@@ -163,7 +163,7 @@ export interface Role3SentimentReport {
 }
 
 // ==========================================
-// 角色 4：圖表分析員 (Chart Analyst)
+// 角色 4：K線分析師 (Chart Analyst)
 // ==========================================
 export interface TimeframeTrend {
   timeframe: Timeframe;
@@ -176,7 +176,7 @@ export interface TimeframeTrend {
 export interface Role4ChartReport {
   market: MarketType;
   role: 'chart_analyst';
-  agentName: '圖表分析員';
+  agentName: 'K線分析師';
   symbol: string;
   generatedAt: string;
   mode: 'llm' | 'simulated';
@@ -197,7 +197,7 @@ export interface Role4ChartReport {
 }
 
 // ==========================================
-// 角色 5：風險管理員 (Risk Manager)
+// 角色 5：風控家 (Risk Manager)
 // ==========================================
 export interface RiskCheckItem {
   rule: string;
@@ -211,7 +211,7 @@ export interface Role5RiskReport {
   market: MarketType;
   currency: 'USD' | 'TWD';
   role: 'risk_manager';
-  agentName: '風險管理員';
+  agentName: '風控家';
   symbol: string;
   generatedAt: string;
   mode: 'llm' | 'simulated';
@@ -232,7 +232,7 @@ export interface Role5RiskReport {
 }
 
 // ==========================================
-// 角色 6：最終決策員 (Final Decision Maker)
+// 角色 6：決策家 (Final Decision Maker)
 // ==========================================
 export type FinalAction =
   | 'BUY'
@@ -252,7 +252,7 @@ export interface Role6DecisionReport {
   market: MarketType;
   currency: 'USD' | 'TWD';
   role: 'final_decision';
-  agentName: '最終決策員';
+  agentName: '決策家';
   symbol: string;
   generatedAt: string;
   mode: 'llm' | 'simulated';

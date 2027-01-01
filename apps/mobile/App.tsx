@@ -283,7 +283,7 @@ export default function App() {
               <>
                 <View style={[styles.card, styles.decisionCard]}>
                   <View style={styles.rowBetween}>
-                    <Text style={styles.cardTitle}>角色 6：最終決策員</Text>
+                    <Text style={styles.cardTitle}>角色 6：決策家</Text>
                     <Text style={styles.confidence}>信心 {run.role6.confidence}%</Text>
                   </View>
                   <Text style={styles.actionHeadline}>
@@ -317,14 +317,14 @@ export default function App() {
 
                 <View style={styles.card}>
                   <Text style={styles.cardTitle}>
-                    角色 1：機會掃描員 ({run.role1.selectedCandidate.score} 分)
+                    角色 1：機會家 ({run.role1.selectedCandidate.score} 分)
                   </Text>
                   <Text style={styles.bodyText}>{run.role1.selectedCandidate.rationale}</Text>
                 </View>
 
                 <View style={styles.card}>
                   <Text style={styles.cardTitle}>
-                    角色 2：新聞分析員 [{run.role2.verdict}]
+                    角色 2：新聞家 [{run.role2.verdict}]
                   </Text>
                   <Text style={styles.bodyText}>{run.role2.summary}</Text>
                   <Text style={styles.metaText}>{run.role2.pricedInAssessment}</Text>
@@ -332,7 +332,7 @@ export default function App() {
 
                 <View style={styles.card}>
                   <Text style={styles.cardTitle}>
-                    角色 3：市場情緒員 ({run.role3.sentimentScore}/100) [{run.role3.verdict}]
+                    角色 3：市場分析師 ({run.role3.sentimentScore}/100) [{run.role3.verdict}]
                   </Text>
                   {run.role3.isHype ? (
                     <Text style={styles.hypeAlert}>
@@ -345,7 +345,7 @@ export default function App() {
 
                 <View style={styles.card}>
                   <Text style={styles.cardTitle}>
-                    角色 4：圖表分析員 ({run.role4.primaryTrend}) [{run.role4.verdict}]
+                    角色 4：K線分析師 ({run.role4.primaryTrend}) [{run.role4.verdict}]
                   </Text>
                   <Text style={styles.bodyText}>{run.role4.marketStructure}</Text>
                   <Text style={styles.metaText}>
@@ -357,7 +357,7 @@ export default function App() {
 
                 <View style={styles.card}>
                   <Text style={styles.cardTitle}>
-                    角色 5：風險管理員 ({run.role5.gateStatus})
+                    角色 5：風控家 ({run.role5.gateStatus})
                   </Text>
                   <Text style={styles.bodyText}>{run.role5.summary}</Text>
                 </View>

@@ -172,7 +172,7 @@ export default function SettingsPage() {
         <section className="space-y-4 rounded-2xl border border-slate-800 bg-[#0c1322] p-5">
           <h2 className="flex items-center gap-2 text-base font-bold text-white">
             <Shield className="h-4 w-4 text-emerald-400" />
-            2. 角色 5 風險管理員硬性參數（{isTw ? '台股專戶 TWD' : '美股專戶 USD'}）
+            2. 角色 5 風控家硬性參數（{isTw ? '台股專戶 TWD' : '美股專戶 USD'}）
           </h2>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

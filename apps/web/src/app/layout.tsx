@@ -6,7 +6,7 @@ import { MarketProvider } from '@/components/MarketContext';
 export const metadata: Metadata = {
   title: 'AlphaCouncil | 美股 & 台股上市櫃 六角色 AI 交易決策系統',
   description:
-    '台美股獨立運作：整合機會掃描員、新聞分析員、市場情緒員、圖表分析員、風險管理員與最終決策員的多代理決策平台',
+    '台美股獨立運作：整合機會家、新聞家、市場分析師、K線分析師、風控家與決策家的多代理決策平台',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

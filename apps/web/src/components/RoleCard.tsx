@@ -91,7 +91,7 @@ export function Role1Card({ report }: { report: Role1ScannerReport }) {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-sm font-bold text-white">角色 1：機會掃描員</h4>
+              <h4 className="text-sm font-bold text-white">角色 1：機會家</h4>
               <ModePill mode={report.mode} />
             </div>
             <p className="text-xs text-slate-400">
@@ -171,7 +171,7 @@ export function Role2Card({ report }: { report: Role2NewsReport }) {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-sm font-bold text-white">角色 2：新聞分析員</h4>
+              <h4 className="text-sm font-bold text-white">角色 2：新聞家</h4>
               <ModePill mode={report.mode} />
             </div>
             <p className="text-xs text-slate-400">
@@ -241,7 +241,7 @@ export function Role3Card({ report }: { report: Role3SentimentReport }) {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-sm font-bold text-white">角色 3：市場情緒員</h4>
+              <h4 className="text-sm font-bold text-white">角色 3：市場分析師</h4>
               <ModePill mode={report.mode} />
             </div>
             <p className="text-xs text-slate-400">
@@ -321,7 +321,7 @@ export function Role4Card({ report }: { report: Role4ChartReport }) {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-sm font-bold text-white">角色 4：圖表分析員</h4>
+              <h4 className="text-sm font-bold text-white">角色 4：K線分析師</h4>
               <ModePill mode={report.mode} />
             </div>
             <p className="text-xs text-slate-400">
@@ -416,7 +416,7 @@ export function Role5Card({ report }: { report: Role5RiskReport }) {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h4 className="text-sm font-bold text-white">角色 5：風險管理員</h4>
+              <h4 className="text-sm font-bold text-white">角色 5：風控家</h4>
               <ModePill mode={report.mode} />
             </div>
             <p className="text-xs text-slate-400">
@@ -502,7 +502,7 @@ export function Role6Card({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-white">角色 6：最終決策員</h3>
+              <h3 className="text-base font-bold text-white">角色 6：決策家</h3>
               <ModePill mode={report.mode} />
             </div>
             <div className="mt-0.5 text-lg font-extrabold tracking-tight">

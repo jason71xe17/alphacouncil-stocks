@@ -317,7 +317,7 @@ export async function runClientScan(market: MarketType): Promise<{
     report: {
       market,
       role: 'opportunity_scanner',
-      agentName: '機會掃描員',
+      agentName: '機會家',
       generatedAt: new Date().toISOString(),
       mode: 'simulated',
       universeScanned: scored.length,
@@ -564,7 +564,7 @@ export async function runClientCouncilPipeline(
   const role1: Role1ScannerReport = {
     market,
     role: 'opportunity_scanner',
-    agentName: '機會掃描員',
+    agentName: '機會家',
     generatedAt: now,
     mode,
     universeScanned: scored.length,
@@ -579,7 +579,7 @@ export async function runClientCouncilPipeline(
   const role2: Role2NewsReport = {
     market,
     role: 'news_analyst',
-    agentName: '新聞分析員',
+    agentName: '新聞家',
     symbol: technical.symbol,
     generatedAt: now,
     mode,
@@ -604,7 +604,7 @@ export async function runClientCouncilPipeline(
   const role3: Role3SentimentReport = {
     market,
     role: 'market_sentiment',
-    agentName: '市場情緒員',
+    agentName: '市場分析師',
     symbol: technical.symbol,
     generatedAt: now,
     mode,
@@ -642,7 +642,7 @@ export async function runClientCouncilPipeline(
   const role4: Role4ChartReport = {
     market,
     role: 'chart_analyst',
-    agentName: '圖表分析員',
+    agentName: 'K線分析師',
     symbol: technical.symbol,
     generatedAt: now,
     mode,
@@ -673,7 +673,7 @@ export async function runClientCouncilPipeline(
     market,
     currency: cur,
     role: 'risk_manager',
-    agentName: '風險管理員',
+    agentName: '風控家',
     symbol: technical.symbol,
     generatedAt: now,
     mode,
@@ -690,7 +690,7 @@ export async function runClientCouncilPipeline(
     market,
     currency: cur,
     role: 'final_decision',
-    agentName: '最終決策員',
+    agentName: '決策家',
     symbol: technical.symbol,
     generatedAt: now,
     mode,
